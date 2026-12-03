@@ -7,7 +7,11 @@ fn main() -> std::io::Result<()> {
     let robot = Robot::new();
     let distance = robot.execute(program.trim())?;
 
+    let optimized_program = robot.optimize_program(program.trim());
+    let optimized_distance = robot.execute(optimized_program.as_str())?;
+
     println!("Distance: {distance}");
+    println!("Optimized distance: {optimized_distance}");
 
     Ok(())
 }
@@ -38,19 +42,38 @@ impl Robot {
             let local_distance = distance % self.waypoints_count;
             if char_index == local_distance {
                 distance += self.waypoints_count;
-                continue
+                continue;
             }
 
-            distance += ((self.waypoints_count - local_distance) + char_index) % self.waypoints_count;
+            distance +=
+                ((self.waypoints_count - local_distance) + char_index) % self.waypoints_count;
         }
 
         Ok(distance)
+    }
+
+    fn optimize_program(&self, program: &str) -> String {
+        let mut chars = program
+            .chars()
+            .map(|x| (x, self.get_char_score(x)))
+            .collect::<Vec<(char, usize)>>();
+        chars.sort_by(|(_, a_score), (_, b_score)| b_score.cmp(a_score));
+
+        chars.iter().map(|(x, _)| x).collect()
     }
 
     fn get_char_index(&self, char: char) -> Result<usize, Error> {
         match self.waypoint_to_index.get(&char) {
             None => Err(Error::other(format!("unknown waypoint: {char}"))),
             Some(x) => Ok(x.to_owned()),
+        }
+    }
+
+    fn get_char_score(&self, char: char) -> usize {
+        match self.waypoint_to_index.get(&char) {
+            None => 0,
+            Some(x) if x.to_owned() > 0 => x.to_owned(),
+            _ => self.waypoints_count,
         }
     }
 }
