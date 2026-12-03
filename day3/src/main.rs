@@ -10,58 +10,62 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn compute_squares(map: &str) -> usize {
-    let mut trees: HashSet<[usize; 2]> = HashSet::new();
-    let mut trees_by_lines: HashMap<usize, Vec<usize>> = HashMap::new();
-    let mut trees_by_columns: HashMap<usize, Vec<usize>> = HashMap::new();
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
+struct Pos {
+    row: usize,
+    col: usize,
+}
 
-    for (line_index, line) in map.lines().enumerate() {
-        for (cell_index, cell) in line.chars().enumerate() {
+fn compute_squares(map: &str) -> usize {
+    let mut trees: HashSet<Pos> = HashSet::new();
+    let mut trees_by_rows: HashMap<usize, Vec<usize>> = HashMap::new();
+
+    for (row_index, line) in map.lines().enumerate() {
+        for (col_index, cell) in line.chars().enumerate() {
             if cell != '#' {
                 continue;
             }
 
-            trees.insert([line_index, cell_index]);
+            trees.insert(Pos {
+                row: row_index,
+                col: col_index,
+            });
 
-            let line_entry = trees_by_lines.entry(line_index).or_insert(Vec::new());
-            line_entry.push(cell_index);
-
-            let column_entry = trees_by_columns.entry(cell_index).or_insert(Vec::new());
-            column_entry.push(line_index);
+            let line_entry = trees_by_rows.entry(row_index).or_default();
+            line_entry.push(col_index);
         }
     }
 
     let mut squares = 0;
     for tree in &trees {
-        let [line, column] = tree.clone();
+        let &Pos { row, col } = tree;
 
-        let column_candidates_from_line =
-            trees_by_lines.get(&line).get_or_insert(&Vec::new()).clone();
-        for column_candidate in column_candidates_from_line {
-            if column_candidate <= column {
+        let column_candidates = trees_by_rows
+            .get(&row)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        for &column_candidate in column_candidates {
+            if column_candidate <= col {
                 continue;
             }
 
-            let line_candidates_from_column = trees_by_columns
-                .get(&column)
-                .get_or_insert(&Vec::new())
-                .clone();
-            for line_candidate in line_candidates_from_column {
-                if line_candidate <= line {
-                    continue;
-                }
+            let row_candidate = row + column_candidate - col;
 
-                // If not square
-                if line_candidate - line != column_candidate - column {
-                    continue;
-                }
-
-                if !trees.contains(&[line_candidate, column_candidate]) {
-                    continue;
-                }
-
-                squares += 1;
+            if !trees.contains(&Pos {
+                row: row_candidate,
+                col,
+            }) {
+                continue;
             }
+
+            if !trees.contains(&Pos {
+                row: row_candidate,
+                col: column_candidate,
+            }) {
+                continue;
+            }
+
+            squares += 1;
         }
     }
 
