@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::io::{Error};
+use std::io::Error;
 
 fn main() -> std::io::Result<()> {
     let contents = std::fs::read_to_string("./day1/input.txt")?;
@@ -22,7 +22,9 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-fn compute_top_three(number_occurrences: &mut[(&str, usize)]) -> Result<[i32; 3], std::num::ParseIntError> {
+fn compute_top_three(
+    number_occurrences: &mut [(&str, usize)],
+) -> Result<[i32; 3], std::num::ParseIntError> {
     number_occurrences.sort_by(|(_, a), (_, b)| b.cmp(a));
 
     let one = number_occurrences[0].0.parse()?;
@@ -32,7 +34,9 @@ fn compute_top_three(number_occurrences: &mut[(&str, usize)]) -> Result<[i32; 3]
     Ok([one, two, three])
 }
 
-fn compute_bottom_three(number_occurrences: &mut[(&str, usize)]) -> Result<[i32; 3], std::num::ParseIntError> {
+fn compute_bottom_three(
+    number_occurrences: &mut [(&str, usize)],
+) -> Result<[i32; 3], std::num::ParseIntError> {
     number_occurrences.sort_by(|(_, a), (_, b)| a.cmp(b));
 
     let one = number_occurrences[0].0.parse()?;
