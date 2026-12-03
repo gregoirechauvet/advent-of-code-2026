@@ -76,25 +76,28 @@ fn compute_squares(map: &str) -> usize {
 mod tests {
     use crate::compute_squares;
 
-    #[test]
-    fn test_squares() {
-        let files = [
-            (include_str!("fixtures/a.txt"), 1),
-            (include_str!("fixtures/b.txt"), 1),
-            (include_str!("fixtures/c.txt"), 1),
-            (include_str!("fixtures/d.txt"), 1),
-            (include_str!("fixtures/e.txt"), 2),
-            (include_str!("fixtures/f.txt"), 2),
-            (include_str!("fixtures/g.txt"), 2),
-            (include_str!("fixtures/h.txt"), 2),
-            (include_str!("fixtures/i.txt"), 5),
-            (include_str!("fixtures/j.txt"), 30),
-        ];
+    macro_rules! square_tests {
+        ($($name:ident: ($path:expr, $expected:expr)),* $(,)?) => {
+            $(
+                #[test]
+                fn $name() {
+                    let input = include_str!($path);
+                    assert_eq!(compute_squares(input.trim()), $expected);
+                }
+            )*
+        };
+    }
 
-        for (file, expected) in files {
-            let count = compute_squares(file.trim());
-
-            assert_eq!(count, expected);
-        }
+    square_tests! {
+        fixture_a: ("fixtures/a.txt", 1),
+        fixture_b: ("fixtures/b.txt", 1),
+        fixture_c: ("fixtures/c.txt", 1),
+        fixture_d: ("fixtures/d.txt", 1),
+        fixture_e: ("fixtures/e.txt", 2),
+        fixture_f: ("fixtures/f.txt", 2),
+        fixture_g: ("fixtures/g.txt", 2),
+        fixture_h: ("fixtures/h.txt", 2),
+        fixture_i: ("fixtures/i.txt", 5),
+        fixture_j: ("fixtures/j.txt", 30),
     }
 }
