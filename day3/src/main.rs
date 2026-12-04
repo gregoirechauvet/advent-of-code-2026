@@ -4,8 +4,9 @@ fn main() -> std::io::Result<()> {
     let map = std::fs::read_to_string("./day3/input.txt")?;
     let map = map.trim();
 
-    let count = compute_squares(map);
-    println!("Count of squares: {count}");
+    let (square_count, diagonal_square_count) = compute_squares(map);
+    println!("Count of squares: {square_count}");
+    println!("Count of squares in diagonal: {diagonal_square_count}");
 
     Ok(())
 }
@@ -16,9 +17,10 @@ struct Pos {
     col: usize,
 }
 
-fn compute_squares(map: &str) -> usize {
+fn compute_squares(map: &str) -> (usize, usize) {
     let mut trees: HashSet<Pos> = HashSet::new();
     let mut trees_by_rows: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut ordered_trees: Vec<Pos> = Vec::new();
 
     for (row_index, line) in map.lines().enumerate() {
         for (col_index, cell) in line.chars().enumerate() {
@@ -27,6 +29,10 @@ fn compute_squares(map: &str) -> usize {
             }
 
             trees.insert(Pos {
+                row: row_index,
+                col: col_index,
+            });
+            ordered_trees.push(Pos {
                 row: row_index,
                 col: col_index,
             });
@@ -69,7 +75,41 @@ fn compute_squares(map: &str) -> usize {
         }
     }
 
-    squares
+    let mut diagonal_squares = 0;
+    for (index, tree) in ordered_trees.iter().enumerate() {
+        let remaining_trees = &ordered_trees[index + 1..];
+        for candidate in remaining_trees {
+            if candidate.col <= tree.col {
+                continue;
+            }
+
+            let row_offset = candidate.row - tree.row;
+            let col_offset = candidate.col - tree.col;
+
+            // Out of bounds
+            if row_offset > tree.col {
+                continue;
+            }
+
+            if !trees.contains(&Pos {
+                row: tree.row + col_offset,
+                col: tree.col - row_offset,
+            }) {
+                continue;
+            }
+
+            if !trees.contains(&Pos {
+                row: tree.row + col_offset + row_offset,
+                col: tree.col - row_offset + col_offset,
+            }) {
+                continue;
+            }
+
+            diagonal_squares += 1;
+        }
+    }
+
+    (squares, diagonal_squares)
 }
 
 #[cfg(test)]
@@ -89,15 +129,18 @@ mod tests {
     }
 
     square_tests! {
-        fixture_a: ("fixtures/a.txt", 1),
-        fixture_b: ("fixtures/b.txt", 1),
-        fixture_c: ("fixtures/c.txt", 1),
-        fixture_d: ("fixtures/d.txt", 1),
-        fixture_e: ("fixtures/e.txt", 2),
-        fixture_f: ("fixtures/f.txt", 2),
-        fixture_g: ("fixtures/g.txt", 2),
-        fixture_h: ("fixtures/h.txt", 2),
-        fixture_i: ("fixtures/i.txt", 5),
-        fixture_j: ("fixtures/j.txt", 30),
+        fixture_a: ("fixtures/a.txt", (1, 1)),
+        fixture_b: ("fixtures/b.txt", (1, 1)),
+        fixture_c: ("fixtures/c.txt", (1, 1)),
+        fixture_d: ("fixtures/d.txt", (1, 5)),
+        fixture_e: ("fixtures/e.txt", (2, 2)),
+        fixture_f: ("fixtures/f.txt", (2, 2)),
+        fixture_g: ("fixtures/g.txt", (2, 4)),
+        fixture_h: ("fixtures/h.txt", (2, 3)),
+        fixture_i: ("fixtures/i.txt", (5, 6)),
+        fixture_j: ("fixtures/j.txt", (30, 50)),
+        fixture_k: ("fixtures/k.txt", (5, 6)),
+        fixture_l: ("fixtures/l.txt", (91, 196)),
+        fixture_m: ("fixtures/m.txt", (0, 6)),
     }
 }
