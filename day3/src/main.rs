@@ -28,14 +28,12 @@ fn compute_squares(map: &str) -> (usize, usize) {
                 continue;
             }
 
-            trees.insert(Pos {
+            let pos = Pos {
                 row: row_index,
                 col: col_index,
-            });
-            ordered_trees.push(Pos {
-                row: row_index,
-                col: col_index,
-            });
+            };
+            trees.insert(pos);
+            ordered_trees.push(pos);
 
             let line_entry = trees_by_rows.entry(row_index).or_default();
             line_entry.push(col_index);
@@ -86,6 +84,10 @@ fn compute_squares(map: &str) -> (usize, usize) {
             let row_offset = candidate.row - tree.row;
             let col_offset = candidate.col - tree.col;
 
+            let Some(left_col) = tree.col.checked_sub(row_offset) else {
+                continue;
+            };
+
             // Out of bounds
             if row_offset > tree.col {
                 continue;
@@ -93,14 +95,14 @@ fn compute_squares(map: &str) -> (usize, usize) {
 
             if !trees.contains(&Pos {
                 row: tree.row + col_offset,
-                col: tree.col - row_offset,
+                col: left_col,
             }) {
                 continue;
             }
 
             if !trees.contains(&Pos {
                 row: tree.row + col_offset + row_offset,
-                col: tree.col - row_offset + col_offset,
+                col: left_col + col_offset,
             }) {
                 continue;
             }
