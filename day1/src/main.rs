@@ -37,7 +37,7 @@ fn compute_top_three(
 fn compute_bottom_three(
     number_occurrences: &mut [(&str, usize)],
 ) -> Result<[i32; 3], std::num::ParseIntError> {
-    number_occurrences.sort_by(|(_, a), (_, b)| a.cmp(b));
+    number_occurrences.sort_by_key(|(_, a)| *a);
 
     let one = number_occurrences[0].0.parse()?;
     let two = number_occurrences[1].0.parse()?;
