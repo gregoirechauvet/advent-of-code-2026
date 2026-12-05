@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for max_length in 0..=3 {
         let combinations = Permutations::new(&buttons, max_length);
         for combination in combinations {
-            let value = compute(combination)?;
+            let value = compute(combination, None)?;
             unique_values.insert(value);
         }
     }
@@ -25,5 +25,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sum = unique_values.iter().sum::<usize>();
     println!("Sum of all unique reachable digits: {sum}");
 
+    let all_combinations = search_for_possible_combinations(&buttons, 9999)?;
+    println!(
+        "Sum of all combinations: {}",
+        all_combinations.iter().sum::<usize>()
+    );
+
     Ok(())
+}
+
+fn search_for_possible_combinations(
+    operations: &[Operation],
+    threshold: usize,
+) -> Result<HashSet<usize>, ParseError> {
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut remaining: Vec<usize> = vec![0];
+
+    while let Some(item) = remaining.pop() {
+        for operation in operations {
+            let value = compute(vec![operation], Some(item))?;
+            if value > threshold {
+                continue;
+            }
+
+            if !visited.contains(&value) {
+                remaining.push(value);
+            }
+        }
+
+        visited.insert(item);
+    }
+
+    Ok(visited)
 }

@@ -3,8 +3,9 @@ use std::str::FromStr;
 
 pub fn compute<'a>(
     operations: impl IntoIterator<Item = &'a Operation>,
+    start: Option<usize>,
 ) -> Result<usize, ParseError> {
-    let mut expression = "0".to_owned();
+    let mut expression = start.map(|x| x.to_string()).unwrap_or("0".to_owned());
     for operation in operations {
         expression = operation.evaluate(expression)?;
     }
@@ -125,7 +126,7 @@ mod tests {
             #[test]
             fn $name() {
                 let operations = parse_sequence($formula).unwrap();
-                assert_eq!(compute(&operations).unwrap(), $expected);
+                assert_eq!(compute(&operations, None).unwrap(), $expected);
             }
         };
     }
