@@ -38,22 +38,16 @@ fn search_for_possible_combinations(
     operations: &[Operation],
     threshold: usize,
 ) -> Result<HashSet<usize>, ParseError> {
-    let mut visited: HashSet<usize> = HashSet::new();
+    let mut visited: HashSet<usize> = HashSet::from([0]);
     let mut remaining: Vec<usize> = vec![0];
 
     while let Some(item) = remaining.pop() {
         for operation in operations {
             let value = compute(vec![operation], Some(item))?;
-            if value > threshold {
-                continue;
-            }
-
-            if !visited.contains(&value) {
+            if value <= threshold && visited.insert(value) {
                 remaining.push(value);
             }
         }
-
-        visited.insert(item);
     }
 
     Ok(visited)
