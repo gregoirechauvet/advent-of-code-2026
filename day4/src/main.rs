@@ -8,7 +8,10 @@ fn main() -> std::io::Result<()> {
         sum += compute_print_instructions(barcode)?;
     }
 
+    let giant_barcode_count = compute_print_instructions(&barcodes.replace("\n", ""))?;
+
     println!("Sum: {sum}");
+    println!("Giant barcode: {giant_barcode_count}");
 
     Ok(())
 }
