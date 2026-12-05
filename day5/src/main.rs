@@ -1,18 +1,20 @@
 use std::collections::HashSet;
 use std::num::ParseIntError;
+use std::str::FromStr;
 
-fn main() -> std::io::Result<()> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let microwave = std::fs::read_to_string("./day5/input.txt")?;
-    let buttons: Vec<&str> = microwave.trim().split(" ").collect();
+    let buttons: Vec<Operation> = microwave
+        .split_whitespace()
+        .map(str::parse)
+        .collect::<Result<_, ParseError>>()?;
 
     let mut unique_values: HashSet<usize> = HashSet::new();
 
     for max_length in 0..=3 {
-        let combinations = Combination::new(&buttons, max_length);
+        let combinations = Permutations::new(&buttons, max_length);
         for combination in combinations {
-            println!("{combination}");
-            let value =
-                compute(&combination).map_err(|err| std::io::Error::other(format!("{err:?}")))?;
+            let value = compute(combination)?;
             unique_values.insert(value);
         }
     }
@@ -23,16 +25,16 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
-struct Combination<'a> {
+struct Permutations<'a, T> {
     max_length: usize,
-    buttons: &'a [&'a str],
+    buttons: &'a [T],
     last_index: usize,
     stop_index: usize,
 }
 
-impl<'a> Combination<'_> {
-    fn new(buttons: &'a [&'a str], max_length: usize) -> Combination<'a> {
-        Combination {
+impl<'a, T> Permutations<'a, T> {
+    fn new(buttons: &'a [T], max_length: usize) -> Self {
+        Self {
             buttons,
             max_length,
             last_index: 0,
@@ -41,29 +43,27 @@ impl<'a> Combination<'_> {
     }
 }
 
-impl<'a> Iterator for Combination<'a> {
-    type Item = String;
+impl<'a, T> Iterator for Permutations<'a, T> {
+    type Item = Vec<&'a T>;
 
     fn next(&mut self) -> Option<Self::Item> {
         if self.last_index == self.stop_index {
             return None;
         }
 
-        let mut output: Vec<&'a str> = Vec::new();
+        let mut output: Vec<&'a T> = Vec::with_capacity(self.max_length);
         for digit in 0..self.max_length {
             let index =
                 (self.last_index / (self.buttons.len().pow(digit as u32))) % self.buttons.len();
-            output.push(self.buttons[index]);
+            output.push(&self.buttons[index]);
         }
 
         self.last_index += 1;
-        Some(output.join(""))
+        Some(output)
     }
 }
 
-fn compute(sequence: &str) -> Result<usize, ParseError> {
-    let operations = parse_sequence(sequence)?;
-
+fn compute<'a>(operations: impl IntoIterator<Item = &'a Operation>) -> Result<usize, ParseError> {
     let mut expression = "0".to_owned();
     for operation in operations {
         expression = operation.evaluate(expression)?;
@@ -73,24 +73,22 @@ fn compute(sequence: &str) -> Result<usize, ParseError> {
     Ok(value)
 }
 
-fn parse_sequence(sequence: &str) -> Result<Vec<Operation>, ParseError> {
-    if sequence.len() < 2 {
-        return Ok(Vec::new());
-    }
-
-    let operations: Vec<Operation> = sequence[1..sequence.len() - 1]
-        .split("][")
-        .map(Operation::parse)
-        .collect::<Result<_, ParseError>>()?;
-
-    Ok(operations)
-}
-
 #[derive(Debug)]
 enum ParseError {
     InvalidNumber(ParseIntError),
     UnknownInput(String),
 }
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ParseError::InvalidNumber(err) => write!(f, "invalid number: {err}"),
+            ParseError::UnknownInput(input) => write!(f, "unknown input: {input}"),
+        }
+    }
+}
+
+impl std::error::Error for ParseError {}
 
 impl From<ParseIntError> for ParseError {
     fn from(err: ParseIntError) -> Self {
@@ -114,7 +112,7 @@ impl Operation {
             Operation::Value(v) => {
                 let value = format!("{current}{v}").parse::<usize>()?;
                 Ok(value.to_string())
-            },
+            }
             Operation::Backspace => {
                 if current.len() <= 1 {
                     return Ok("0".to_owned());
@@ -136,17 +134,26 @@ impl Operation {
             Operation::Replace(a, b) => Ok(current.replace(&a.to_string(), &b.to_string())),
         }
     }
+}
 
-    fn parse(operation: &str) -> Result<Operation, ParseError> {
-        match operation {
+impl FromStr for Operation {
+    type Err = ParseError;
+
+    fn from_str(operation: &str) -> Result<Self, Self::Err> {
+        let parsed = operation
+            .strip_prefix('[')
+            .and_then(|s| s.strip_suffix(']'))
+            .unwrap_or(operation);
+
+        match parsed {
             "bksp" => Ok(Operation::Backspace),
             "oct" => Ok(Operation::Octal),
-            multiply if multiply.starts_with("*") => {
-                let value = multiply[1..].parse::<usize>()?;
+            multiply if let Some(raw) = multiply.strip_prefix('*') => {
+                let value = raw.parse::<usize>()?;
                 Ok(Operation::Multiply(value))
             }
-            divide if divide.starts_with("/") => {
-                let value = divide[1..].parse::<usize>()?;
+            divide if let Some(raw) = divide.strip_prefix('/') => {
+                let value = raw.parse::<usize>()?;
                 Ok(Operation::Divide(value))
             }
             replace if let Some((a, b)) = replace.split_once("->") => {
@@ -164,11 +171,21 @@ impl Operation {
 mod tests {
     use super::*;
 
+    fn parse_sequence(sequence: &str) -> Result<Vec<Operation>, ParseError> {
+        let operations: Vec<Operation> = sequence
+            .split_inclusive(']')
+            .map(str::parse)
+            .collect::<Result<_, ParseError>>()?;
+
+        Ok(operations)
+    }
+
     macro_rules! compute {
         ($name:ident, $formula:expr, $expected:expr) => {
             #[test]
             fn $name() {
-                assert_eq!(compute($formula).unwrap(), $expected);
+                let operations = parse_sequence($formula).unwrap();
+                assert_eq!(compute(&operations).unwrap(), $expected);
             }
         };
     }
@@ -195,4 +212,5 @@ mod tests {
     compute!(a19, "[9][*9][9]", 819);
     compute!(a20, "[9][9][*9]", 891);
     compute!(a21, "[9][9][9]", 999);
+    compute!(a22, "[5][0->1]", 5);
 }
