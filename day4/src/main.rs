@@ -1,5 +1,3 @@
-use std::io::Error;
-
 fn main() -> std::io::Result<()> {
     let barcodes = std::fs::read_to_string("./day4/input.txt")?;
 
@@ -8,7 +6,7 @@ fn main() -> std::io::Result<()> {
         sum += compute_print_instructions(barcode)?;
     }
 
-    let giant_barcode_count = compute_print_instructions(&barcodes.replace("\n", ""))?;
+    let giant_barcode_count = compute_print_instructions(&barcodes.replace('\n', ""))?;
 
     println!("Sum: {sum}");
     println!("Giant barcode: {giant_barcode_count}");
@@ -25,54 +23,36 @@ const VIOLET: u8 = 0b0010_0000;
 
 const ALL_COLORS: u8 = RED | ORANGE | YELLOW | GREEN | BLUE | VIOLET;
 
-fn compute_print_instructions(line: &str) -> Result<usize, Error> {
-    let barcode_bitmask = convert_barcode_to_bitmask(line)?;
+fn compute_print_instructions(line: &str) -> std::io::Result<usize> {
+    let barcode = convert_barcode_to_bitmask(line)?;
 
-    let mut instructions_length = 1;
-    loop {
-        let mut pattern = vec![ALL_COLORS; instructions_length];
-        let chunks = barcode_bitmask.chunks(instructions_length);
+    let len = (1..=barcode.len())
+        .find(|&len| is_valid_length(&barcode, len))
+        .unwrap_or(0);
+    Ok(len)
+}
 
-        let mut is_pattern_valid = true;
-        for chunk in chunks {
-            for (index, &barcode_char) in chunk.iter().enumerate() {
-                if !is_pattern_valid || barcode_char == ALL_COLORS {
-                    continue;
-                }
+fn is_valid_length(barcode: &[u8], length: usize) -> bool {
+    let mut pattern = vec![ALL_COLORS; length];
+    let chunks = barcode.chunks(length);
 
-                let pattern_char = pattern.get_mut(index).unwrap();
-
-                let is_valid = barcode_char & *pattern_char == barcode_char;
-                if is_valid {
-                    *pattern_char = *pattern_char & barcode_char;
-                }
-
-                if !is_valid {
-                    is_pattern_valid = false;
-                }
+    for chunk in chunks {
+        for (&barcode_char, pattern_char) in chunk.iter().zip(&mut pattern) {
+            *pattern_char &= barcode_char;
+            if *pattern_char == 0 {
+                return false;
             }
         }
-
-        if is_pattern_valid {
-            return Ok(instructions_length);
-        }
-
-        instructions_length += 1;
-    }
-}
-
-fn convert_barcode_to_bitmask(line: &str) -> Result<Vec<u8>, Error> {
-    let mut output = Vec::new();
-    for char in line.chars() {
-        let color = char_to_color(char)?;
-
-        output.push(color);
     }
 
-    Ok(output)
+    true
 }
 
-fn char_to_color(ch: char) -> Result<u8, Error> {
+fn convert_barcode_to_bitmask(line: &str) -> std::io::Result<Vec<u8>> {
+    line.chars().map(char_to_color).collect()
+}
+
+fn char_to_color(ch: char) -> std::io::Result<u8> {
     match ch {
         'r' => Ok(RED),
         'o' => Ok(ORANGE),
@@ -81,13 +61,13 @@ fn char_to_color(ch: char) -> Result<u8, Error> {
         'b' => Ok(BLUE),
         'v' => Ok(VIOLET),
         '?' => Ok(ALL_COLORS),
-        _ => Err(Error::other("unknown character")),
+        _ => Err(std::io::Error::other(format!("unknown character: {ch:?}"))),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::compute_print_instructions;
+    use super::*;
 
     macro_rules! compute {
         ($name:ident, $line:expr, $expected:expr) => {
