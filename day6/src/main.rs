@@ -10,8 +10,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let graph = parse_manual(manual.trim())?;
 
-    let mut central_light: Option<(&usize, usize)> = None;
-    for light in graph.keys() {
+    let mut central_light: Option<(usize, usize)> = None;
+    for &light in graph.keys() {
         let distances = compute_distances(&graph, light)?;
         let sum = distances.values().sum::<usize>();
         match central_light {
@@ -49,37 +49,36 @@ impl std::error::Error for DistanceError {}
 
 fn compute_distances(
     graph: &HashMap<usize, Vec<usize>>,
-    from: &usize,
+    from: usize,
 ) -> Result<HashMap<usize, usize>, DistanceError> {
-    let mut distances_by_node: HashMap<usize, usize> = HashMap::from([(*from, 0)]);
-    let mut visited: HashSet<usize> = HashSet::from([*from]);
+    let mut distances_by_node: HashMap<usize, usize> = HashMap::from([(from, 0)]);
+    let mut visited: HashSet<usize> = HashSet::from([from]);
 
-    let mut remaining: VecDeque<&usize> = VecDeque::from([from]);
+    let mut remaining: VecDeque<usize> = VecDeque::from([from]);
     while let Some(node) = remaining.pop_front() {
-        let neighbors = match graph.get(node) {
+        let neighbors = match graph.get(&node) {
             Some(v) => v,
             None => {
-                return Err(DistanceError::MissingNode(*node));
+                return Err(DistanceError::MissingNode(node));
             }
         };
-        let distance = match distances_by_node.get(node) {
+        let distance = match distances_by_node.get(&node) {
             Some(v) => *v,
             None => {
-                return Err(DistanceError::MissingNode(*node));
+                return Err(DistanceError::MissingNode(node));
             }
         };
 
-        for neighbor in neighbors {
-            if visited.contains(neighbor) {
+        for &neighbor in neighbors {
+            if visited.contains(&neighbor) {
                 continue;
             }
 
             distances_by_node
-                .entry(*neighbor)
-                .and_modify(|existing| *existing = min(*existing, distance + 1))
+                .entry(neighbor)
                 .or_insert(distance + 1);
 
-            visited.insert(*neighbor);
+            visited.insert(neighbor);
             remaining.push_back(neighbor);
         }
     }
@@ -96,7 +95,7 @@ mod tests {
         let manual = include_str!("./fixtures/manual.txt");
         let graph = parse_manual(manual.trim()).unwrap();
 
-        let distances = compute_distances(&graph, &1).unwrap();
+        let distances = compute_distances(&graph, 1).unwrap();
         let expected = HashMap::from([
             (1, 0),
             (6, 1),
