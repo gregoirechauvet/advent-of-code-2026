@@ -9,23 +9,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let graph = parse_manual(manual.trim())?;
 
-    let mut central_light: Option<(usize, usize)> = None;
-    for &light in graph.keys() {
-        let distances = compute_distances(&graph, light)?;
-        let sum = distances.values().sum::<usize>();
-        match central_light {
-            Some((_, value)) => {
-                if value > sum {
-                    central_light = Some((light, sum))
-                }
-            }
-            None => central_light = Some((light, sum)),
-        }
-    }
+    let central_light = find_center(&graph)?;
 
     match central_light {
         None => println!("No central light found"),
-        Some((light, _)) => println!("Central light: {light}"),
+        Some(light) => println!("Central light: {light}"),
     }
 
     Ok(())
@@ -46,12 +34,24 @@ impl std::fmt::Display for DistanceError {
 
 impl std::error::Error for DistanceError {}
 
-fn compute_distances(graph: &Graph, from: usize) -> Result<HashMap<usize, usize>, DistanceError> {
-    let mut distances_by_node: HashMap<usize, usize> = HashMap::from([(from, 0)]);
-    let mut visited: HashSet<usize> = HashSet::from([from]);
+fn find_center(graph: &Graph) -> Result<Option<usize>, DistanceError> {
+    let mut distances_by_node: HashMap<usize, usize> = HashMap::new();
+    let mut visited: HashSet<usize> = HashSet::new();
 
-    let mut remaining: VecDeque<usize> = VecDeque::from([from]);
+    let mut remaining: VecDeque<usize> = VecDeque::new();
+    for (&node, neighbors) in graph {
+        // Nodes on the border have 3 neighbors or fewer
+        if neighbors.len() <= 3 {
+            remaining.push_back(node);
+            visited.insert(node);
+            distances_by_node.insert(node, 0);
+        }
+    }
+
+    let mut last: Option<usize> = None;
     while let Some(node) = remaining.pop_front() {
+        last = Some(node);
+
         let neighbors = graph.get(&node).ok_or(DistanceError::MissingNode(node))?;
         let distance = distances_by_node
             .get(&node)
@@ -70,7 +70,7 @@ fn compute_distances(graph: &Graph, from: usize) -> Result<HashMap<usize, usize>
         }
     }
 
-    Ok(distances_by_node)
+    Ok(last)
 }
 
 #[cfg(test)]
@@ -82,19 +82,7 @@ mod tests {
         let manual = include_str!("./fixtures/manual.txt");
         let graph = parse_manual(manual.trim()).unwrap();
 
-        let distances = compute_distances(&graph, 1).unwrap();
-        let expected = HashMap::from([
-            (1, 0),
-            (6, 1),
-            (4, 1),
-            (3, 1),
-            (9, 2),
-            (8, 2),
-            (5, 2),
-            (2, 3),
-            (7, 3),
-        ]);
-
-        assert_eq!(distances, expected);
+        let center = find_center(&graph).unwrap();
+        assert_eq!(center, Some(6));
     }
 }
