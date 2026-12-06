@@ -1,7 +1,7 @@
 mod parse;
 
 use crate::parse::{Graph, parse_manual};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashSet, VecDeque};
 use std::fmt::Formatter;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -35,7 +35,6 @@ impl std::fmt::Display for DistanceError {
 impl std::error::Error for DistanceError {}
 
 fn find_center(graph: &Graph) -> Result<Option<usize>, DistanceError> {
-    let mut distances_by_node: HashMap<usize, usize> = HashMap::new();
     let mut visited: HashSet<usize> = HashSet::new();
 
     let mut remaining: VecDeque<usize> = VecDeque::new();
@@ -44,7 +43,6 @@ fn find_center(graph: &Graph) -> Result<Option<usize>, DistanceError> {
         if neighbors.len() <= 3 {
             remaining.push_back(node);
             visited.insert(node);
-            distances_by_node.insert(node, 0);
         }
     }
 
@@ -53,20 +51,10 @@ fn find_center(graph: &Graph) -> Result<Option<usize>, DistanceError> {
         last = Some(node);
 
         let neighbors = graph.get(&node).ok_or(DistanceError::MissingNode(node))?;
-        let distance = distances_by_node
-            .get(&node)
-            .copied()
-            .ok_or(DistanceError::MissingNode(node))?;
-
         for &neighbor in neighbors {
-            if visited.contains(&neighbor) {
-                continue;
+            if visited.insert(neighbor) {
+                remaining.push_back(neighbor);
             }
-
-            distances_by_node.entry(neighbor).or_insert(distance + 1);
-
-            visited.insert(neighbor);
-            remaining.push_back(neighbor);
         }
     }
 
