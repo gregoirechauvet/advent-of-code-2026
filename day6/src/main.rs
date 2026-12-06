@@ -56,18 +56,8 @@ fn compute_distances(
 
     let mut remaining: VecDeque<usize> = VecDeque::from([from]);
     while let Some(node) = remaining.pop_front() {
-        let neighbors = match graph.get(&node) {
-            Some(v) => v,
-            None => {
-                return Err(DistanceError::MissingNode(node));
-            }
-        };
-        let distance = match distances_by_node.get(&node) {
-            Some(v) => *v,
-            None => {
-                return Err(DistanceError::MissingNode(node));
-            }
-        };
+        let neighbors = graph.get(&node).ok_or(DistanceError::MissingNode(node))?;
+        let distance = distances_by_node.get(&node).copied().ok_or(DistanceError::MissingNode(node))?;
 
         for &neighbor in neighbors {
             if visited.contains(&neighbor) {

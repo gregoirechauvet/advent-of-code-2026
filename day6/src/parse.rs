@@ -22,12 +22,7 @@ pub fn parse_manual(manual: &str) -> Result<HashMap<usize, Vec<usize>>, ParseErr
     let mut graph: HashMap<usize, Vec<usize>> = HashMap::new();
 
     for line in manual.lines() {
-        let (raw_source, raw_related) = match line.split_once('-') {
-            Some(x) => x,
-            None => {
-                return Err(ParseError::BadInput(line.to_owned()));
-            }
-        };
+        let (raw_source, raw_related) = line.split_once('-').ok_or_else(|| ParseError::BadInput(line.to_owned()))?;
 
         let source = raw_source
             .parse::<usize>()
