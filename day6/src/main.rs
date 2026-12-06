@@ -1,7 +1,6 @@
 mod parse;
 
-use crate::parse::parse_manual;
-use std::cmp::min;
+use crate::parse::{Graph, parse_manual};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Formatter;
 
@@ -47,26 +46,24 @@ impl std::fmt::Display for DistanceError {
 
 impl std::error::Error for DistanceError {}
 
-fn compute_distances(
-    graph: &HashMap<usize, Vec<usize>>,
-    from: usize,
-) -> Result<HashMap<usize, usize>, DistanceError> {
+fn compute_distances(graph: &Graph, from: usize) -> Result<HashMap<usize, usize>, DistanceError> {
     let mut distances_by_node: HashMap<usize, usize> = HashMap::from([(from, 0)]);
     let mut visited: HashSet<usize> = HashSet::from([from]);
 
     let mut remaining: VecDeque<usize> = VecDeque::from([from]);
     while let Some(node) = remaining.pop_front() {
         let neighbors = graph.get(&node).ok_or(DistanceError::MissingNode(node))?;
-        let distance = distances_by_node.get(&node).copied().ok_or(DistanceError::MissingNode(node))?;
+        let distance = distances_by_node
+            .get(&node)
+            .copied()
+            .ok_or(DistanceError::MissingNode(node))?;
 
         for &neighbor in neighbors {
             if visited.contains(&neighbor) {
                 continue;
             }
 
-            distances_by_node
-                .entry(neighbor)
-                .or_insert(distance + 1);
+            distances_by_node.entry(neighbor).or_insert(distance + 1);
 
             visited.insert(neighbor);
             remaining.push_back(neighbor);

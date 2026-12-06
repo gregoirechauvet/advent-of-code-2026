@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::fmt::Formatter;
 
+pub type Graph = HashMap<usize, Vec<usize>>;
+
 #[derive(Debug)]
 pub enum ParseError {
     BadInput(String),
@@ -18,11 +20,13 @@ impl std::fmt::Display for ParseError {
 
 impl std::error::Error for ParseError {}
 
-pub fn parse_manual(manual: &str) -> Result<HashMap<usize, Vec<usize>>, ParseError> {
-    let mut graph: HashMap<usize, Vec<usize>> = HashMap::new();
+pub fn parse_manual(manual: &str) -> Result<Graph, ParseError> {
+    let mut graph: Graph = HashMap::new();
 
     for line in manual.lines() {
-        let (raw_source, raw_related) = line.split_once('-').ok_or_else(|| ParseError::BadInput(line.to_owned()))?;
+        let (raw_source, raw_related) = line
+            .split_once('-')
+            .ok_or_else(|| ParseError::BadInput(line.to_owned()))?;
 
         let source = raw_source
             .parse::<usize>()
@@ -56,7 +60,7 @@ mod tests {
         let manual = include_str!("./fixtures/manual.txt");
         let graph = parse_manual(manual.trim()).unwrap();
 
-        let expected: HashMap<usize, Vec<usize>> = HashMap::from([
+        let expected: Graph = HashMap::from([
             (7, vec![8, 5]),
             (6, vec![9, 8, 1, 5]),
             (1, vec![4, 6, 3]),
